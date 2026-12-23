@@ -33,17 +33,23 @@ export function mergeIssues(...groups: Issue[][]): Issue[] {
   return kept.sort((a, b) => a.offset - b.offset);
 }
 
-export function applyIssues(text: string, issues: Issue[]): string {
-  return [...issues]
-    .sort((a, b) => b.offset - a.offset)
-    .reduce(
-      (out, i) =>
-        i.replacement === null
-          ? out
-          : out.slice(0, i.offset) + i.replacement + out.slice(i.offset + i.length),
-      text,
-    );
+/** The text with every fix applied, in pieces, so the changed words can be marked. */
+export function correctedParts(text: string, issues: Issue[]): { text: string; changed: boolean }[] {
+  const parts: { text: string; changed: boolean }[] = [];
+  let at = 0;
+  for (const issue of [...issues].sort((a, b) => a.offset - b.offset)) {
+    if (issue.replacement === null) continue;
+    parts.push({ text: text.slice(at, issue.offset), changed: false }, { text: issue.replacement, changed: true });
+    at = issue.offset + issue.length;
+  }
+  parts.push({ text: text.slice(at), changed: false });
+  return parts.filter((p) => p.text);
 }
+
+export const applyIssues = (text: string, issues: Issue[]) =>
+  correctedParts(text, issues)
+    .map((p) => p.text)
+    .join('');
 
 export async function checkGrammar(input: string, language: Language, signal?: AbortSignal): Promise<GrammarResult> {
   const text = input.trim();

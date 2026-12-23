@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { applyIssues, type GrammarResult } from '../lib/grammar';
+import { correctedParts, type GrammarResult } from '../lib/grammar';
 import { LANGUAGES, type Language } from '../lib/languages';
 import type { Speech } from '../lib/speech';
 import { Highlighted } from './Highlighted';
@@ -33,7 +33,8 @@ export function Feedback({ language, result, word, speech, onUse }: Props) {
   }
 
   const undecided = issues.some((issue, i) => issue.options && picks[i] === undefined);
-  const corrected = applyIssues(text, issues.map((issue, i) => ({ ...issue, replacement: picks[i] ?? issue.replacement })));
+  const parts = correctedParts(text, issues.map((issue, i) => ({ ...issue, replacement: picks[i] ?? issue.replacement })));
+  const corrected = parts.map((p) => p.text).join('');
 
   const marked: ReactNode[] = [];
   let at = 0;
@@ -100,7 +101,10 @@ export function Feedback({ language, result, word, speech, onUse }: Props) {
         <>
           <div className="fixed">
             <ListenButton speech={speech} id="corrected" text={corrected} label="the corrected sentence" />
-            <p lang={language}>{corrected}</p>
+            <div>
+              <h4>Corrected</h4>
+              <p lang={language}>{parts.map((p, i) => (p.changed ? <ins key={i}>{p.text}</ins> : p.text))}</p>
+            </div>
           </div>
           <div className="actions">
             <button type="button" className="btn" onClick={() => onUse(corrected)}>

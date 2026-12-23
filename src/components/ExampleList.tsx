@@ -54,7 +54,7 @@ export function ExampleList({ language, word, level, idiom, data, dictionary, sp
     ? ranked.map((e) => ({
         text: e.text,
         level: level === 'Mixed' && language === 'en' ? `About ${e.level}` : undefined,
-        source: { href: `https://tatoeba.org/en/sentences/show/${e.id}`, name: `${e.owner ?? 'Tatoeba'}, ${e.license}` },
+        source: { href: `https://tatoeba.org/en/sentences/show/${e.id}`, name: `${e.owner ?? 'Tatoeba'} · ${e.license}` },
       }))
     : idiom && (ranked || lookup.state === 'failed')
       ? [{ text: idiom.example }]
@@ -85,7 +85,7 @@ export function ExampleList({ language, word, level, idiom, data, dictionary, sp
                 <Highlighted text={text} word={search} language={language} forms={forms} />
               </p>
               {(source || estimate) && (
-                <span className="small">
+                <span className="small credit">
                   {estimate}
                   {estimate && source && '. '}
                   {source && (

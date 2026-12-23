@@ -141,7 +141,7 @@ it('reads aloud with an on-device voice, stops, and swaps sentences', async () =
   await user.click(panel.getByRole('button', { name: /^Stop/ }));
   expect(panel.queryByRole('button', { name: /^Stop/ })).toBeNull();
   expect(spoken).toHaveLength(2);
-  await user.selectOptions(screen.getByLabelText('Speed'), 'Slow');
+  await user.click(screen.getByRole('button', { name: 'Slow' }));
   await user.click(first!);
   expect(spoken[2]!.rate).toBe(0.7);
   await waitFor(() => expect(localStorage.getItem('wordplay-speech')).toContain('0.7'));
@@ -226,9 +226,10 @@ it('switches to Spanish: meanings in English, conjugated forms found, Spanish vo
   await user.selectOptions(screen.getByLabelText('Language'), 'English');
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('resilient');
   cleanup();
-  await user.click(render(<App />).getByRole('button', { name: 'resilient' }));
+  render(<App />);
+  await user.click(within(screen.getByRole('complementary')).getByRole('button', { name: 'resilient' }));
   await user.selectOptions(screen.getByLabelText('Language'), 'Spanish');
-  expect(screen.getByRole('button', { name: 'hablar' })).toBeTruthy();
+  expect(within(screen.getByRole('complementary')).getByRole('button', { name: 'hablar' })).toBeTruthy();
 });
 
 it('lets the learner choose between German fixes instead of guessing', async () => {
@@ -305,4 +306,30 @@ it('changes the writing prompt with Context, remembers it, and jumps to the box'
   expect(localStorage.getItem('wordplay-history')).toContain('Storytelling');
   await user.click(screen.getByRole('button', { name: 'Write your own' }));
   expect(document.activeElement).toBe(screen.getByLabelText('Your sentence'));
+});
+
+it('offers starter words in the chosen language', async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  await user.selectOptions(screen.getByLabelText('Language'), 'Spanish');
+  await user.click(screen.getByRole('button', { name: 'hablar' }));
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('hablar');
+});
+
+it('chooses a voice in the panel beside the word, and says when it is online', async () => {
+  const user = await start('resilient');
+  await user.click(screen.getByRole('button', { name: 'Voice' }));
+  await user.selectOptions(screen.getByLabelText('Voice', { selector: 'select' }), 'UK English');
+  expect(screen.getByText(/sends the sentence/)).toBeTruthy();
+  await user.keyboard('{Escape}');
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Online voice' }));
+  expect(screen.queryByText(/sends the sentence/)).toBeNull();
+});
+
+it('marks the changed words in the corrected sentence', async () => {
+  const user = await start('ice');
+  await user.type(screen.getByLabelText('Your sentence'), 'I am agree with him.');
+  await user.click(screen.getByRole('button', { name: 'Check grammar' }));
+  await screen.findByRole('heading', { name: 'Corrected' });
+  expect([...document.querySelectorAll('ins')].map((e) => e.textContent)).toEqual(['I agree']);
 });

@@ -35,6 +35,10 @@ describe('ranking', () => {
     expect(out[0]!.id).toBe(2);
     expect(out[0]!.level).toBe('A1');
   });
+  it('puts plain uses before phrasal verbs', () => {
+    const out = rankSentences([s(1, 'Tom got run over by a car yesterday.'), s(2, 'My brother can run very fast now.')], 'run', 'B1', data);
+    expect(out[0]!.id).toBe(2);
+  });
   it('does not lead with sentences that all start the same way', () => {
     const out = rankSentences([s(1, 'I like this old cat here.'), s(2, 'I like that old cat there.'), s(3, 'My old cat sleeps all day.')], 'cat', 'B1', data);
     expect(out.slice(0, 2).map((e) => e.id)).toContain(3);

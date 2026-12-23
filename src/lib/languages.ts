@@ -1,8 +1,8 @@
 export const LANGUAGES = {
-  en: { name: 'English', tatoeba: 'eng', grammar: 'en-US', example: 'break the ice' },
-  es: { name: 'Spanish', tatoeba: 'spa', grammar: 'es', example: 'romper el hielo' },
-  fr: { name: 'French', tatoeba: 'fra', grammar: 'fr', example: 'heureux' },
-  de: { name: 'German', tatoeba: 'deu', grammar: 'de-DE', example: 'gemütlich' },
+  en: { name: 'English', tatoeba: 'eng', grammar: 'en-US', starters: ['break the ice', 'journey', 'curious', 'decision', 'resilient', 'once in a blue moon'] },
+  es: { name: 'Spanish', tatoeba: 'spa', grammar: 'es', starters: ['romper el hielo', 'hablar', 'camino', 'alegría', 'todavía', 'madrugar'] },
+  fr: { name: 'French', tatoeba: 'fra', grammar: 'fr', starters: ['heureux', 'voyage', 'partager', 'rêve', 'pourtant', 'quotidien'] },
+  de: { name: 'German', tatoeba: 'deu', grammar: 'de-DE', starters: ['gemütlich', 'Reise', 'verstehen', 'trotzdem', 'Heimat', 'Feierabend'] },
 } as const;
 export type Language = keyof typeof LANGUAGES;
 

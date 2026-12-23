@@ -1,5 +1,5 @@
 import { highlight } from './forms';
-import { rank, type CefrLevel } from './levels';
+import { levelsOf, rank, type CefrLevel } from './levels';
 import type { WordData } from './wordData';
 import type { Level } from './words';
 
@@ -43,6 +43,14 @@ function otherWordRanks(text: string, word: string, data: WordData, forms: strin
   return ranks.sort((a, b) => a - b);
 }
 
+/** "run over" and "run into" are different verbs from "run", so they make poor first examples of it. */
+const PARTICLE = /^\s+(?:over|into|out|off|down|up|across|away|through|along)\b/i;
+function isPhrasal(text: string, word: string, data: WordData): boolean {
+  if (data.language !== 'en' || /\s/.test(word) || !data.table || !levelsOf(data.table, word)?.verb) return false;
+  const parts = highlight(text, word);
+  return parts.some((p, i) => p.hit && PARTICLE.test(parts[i + 1]?.text ?? ''));
+}
+
 const LEVELS: CefrLevel[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
 export function rankSentences(
@@ -58,7 +66,7 @@ export function rankSentences(
     const length = example.text.split(/\s+/).length;
     const fits = level === 'Mixed' ? 1 : ranks.filter((r) => r <= rank(level)).length / (ranks.length || 1);
     const off = length < min ? min - length : Math.max(0, length - max);
-    return { ...example, level: LEVELS[ranks[Math.floor((ranks.length - 1) * 0.9)] ?? 0]!, score: fits * 4 - off * 0.35 };
+    return { ...example, level: LEVELS[ranks[Math.floor((ranks.length - 1) * 0.9)] ?? 0]!, score: fits * 4 - off * 0.35 - (isPhrasal(example.text, word, data) ? 2 : 0) };
   });
 
   // Take the best each time, but push down sentences that start like ones already chosen.

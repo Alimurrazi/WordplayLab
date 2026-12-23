@@ -100,12 +100,10 @@ export function App() {
   };
 
   const hidden = open && language === 'en' && findHiddenIdiom(open.words);
-  const { example } = LANGUAGES[language];
 
   return (
     <div className="app">
       <Sidebar
-        language={language}
         history={history.filter((h) => h.language === language)}
         openId={open?.id ?? null}
         onOpen={show}
@@ -121,7 +119,6 @@ export function App() {
               }
             : null
         }
-        speech={speech}
       />
       <main>
         <WordInput
@@ -205,11 +202,18 @@ export function App() {
               {language === 'en' ? ', its level' : ' in English'} and real sentences to listen to, then a place to write
               your own.
             </p>
-            <button type="button" className="btn" onClick={() => find({ ...draft, words: [example] })}>
-              <span>
-                Try “<span lang={language}>{example}</span>”
-              </span>
-            </button>
+            <h2 className="small" id="starters">
+              Or start with one of these
+            </h2>
+            <ul className="starters" aria-labelledby="starters" lang={language}>
+              {LANGUAGES[language].starters.map((starter) => (
+                <li key={starter}>
+                  <button type="button" className="btn" onClick={() => find({ ...draft, words: [starter] })}>
+                    {starter}
+                  </button>
+                </li>
+              ))}
+            </ul>
           </section>
         )}
       </main>

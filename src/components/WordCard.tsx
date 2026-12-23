@@ -10,6 +10,7 @@ import { useLookup, type Lookup } from '../lib/useLookup';
 import type { WordData } from '../lib/wordData';
 import { Failed, Loading } from './Failed';
 import { ListenButton } from './ListenButton';
+import { ReadAloudOptions } from './ReadAloudOptions';
 
 interface Props {
   language: Language;
@@ -69,6 +70,7 @@ export function WordCard({ language, word, idiom, data, dictionary, speech, onWr
       <div className="head">
         <h1 lang={language} id="word-heading" tabIndex={-1}>{headword}</h1>
         <ListenButton speech={speech} id="word" text={word} label={word} recording={audio?.url} />
+        <ReadAloudOptions language={language} speech={speech} recorded={audio !== null} />
         <button type="button" className="btn write" onClick={onWrite}>
           Write your own
         </button>
@@ -77,15 +79,15 @@ export function WordCard({ language, word, idiom, data, dictionary, speech, onWr
         {levelText.length
           ? levelText.map(([level, name], i) => (
               <span key={name}>
-                {i > 0 && ', '}
-                <b>{level}</b> {name}
+                {i > 0 && ' '}
+                <b className="badge">{level}</b> {name}
               </span>
             ))
           : language === 'en'
             ? data && 'Level not listed'
             : entry && (
                 <>
-                  <b>{data?.commonness(word)}</b> {[isPhrase ? 'expression' : pos, senses[0]?.gender].filter(Boolean).join(', ')}
+                  {data?.commonness(word) && <b className="badge">{data.commonness(word)}</b>} {[isPhrase ? 'expression' : pos, senses[0]?.gender].filter(Boolean).join(', ')}
                 </>
               )}
         {entry?.ipa && <span className="ipa"> {entry.ipa}</span>}
