@@ -374,3 +374,9 @@ it('confirms a copy and then goes back to normal', async () => {
   expect(await navigator.clipboard.readText()).toMatch(/resilient/i);
   await waitFor(() => expect(copy!.getAttribute('aria-label')).toMatch(/^Copy:/), { timeout: 3500 });
 });
+
+it('names the kind of word once, not after every meaning', async () => {
+  await start('resilient');
+  await screen.findByText(/Returning quickly to normal/);
+  expect(screen.getAllByText(/adjective/)).toHaveLength(1);
+});

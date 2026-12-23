@@ -25,6 +25,12 @@ export function Practice({ language, word, context, onContext, text, onText, rep
   const [result, setResult] = useState<GrammarResult | null>(null);
   const [status, setStatus] = useState<'idle' | 'checking' | 'empty'>('idle');
   const request = useRef<AbortController | null>(null);
+  const outcome = useRef<HTMLDivElement>(null);
+
+  // In the side panel the result can start below the visible part.
+  useEffect(() => {
+    if (result) outcome.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [result]);
 
   // Feedback belongs to the exact text that was checked, so any edit clears it.
   useEffect(() => {
@@ -101,7 +107,7 @@ export function Practice({ language, word, context, onContext, text, onText, rep
         Checking sends your sentence to <a href="https://languagetool.org">LanguageTool</a>. Nothing is sent until you
         press the button.
       </p>
-      <div aria-live="polite">
+      <div aria-live="polite" ref={outcome}>
         {status === 'empty' && <p className="notice">Write a sentence first, then check it.</p>}
         {result && <Feedback language={language} result={result} word={word} speech={speech} onUse={(t) => onReplace(t, 'Your sentence was corrected.')} />}
       </div>

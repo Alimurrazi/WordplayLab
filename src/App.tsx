@@ -110,7 +110,9 @@ export function App() {
   }, [open?.id, word]);
 
   const write = () => {
-    box.current?.scrollIntoView?.({ block: 'center' });
+    // On wide screens the box is already beside the examples, so the page should not move.
+    const place = box.current?.getBoundingClientRect();
+    if (place && (place.top < 0 || place.bottom > window.innerHeight)) box.current?.scrollIntoView({ block: 'center' });
     box.current?.focus({ preventScroll: true });
   };
   const replace = (text: string, message: string) => {
@@ -144,7 +146,7 @@ export function App() {
             : null
         }
       />
-      <main>
+      <main className={open && !review ? 'with-desk' : undefined}>
         {review ? (
           <Review
             language={language}
@@ -158,6 +160,7 @@ export function App() {
           />
         ) : (
         <>
+        <div className="reading">
         <WordInput
           draft={draft}
           searched={open}
@@ -172,7 +175,7 @@ export function App() {
             setLanguage(next);
           }}
         />
-        {open ? (
+        {open && (
           <>
             {open.words.length > 1 && (
               <WordTabs
@@ -222,6 +225,11 @@ export function App() {
               onWrite={write}
               onExplore={explore}
             />
+          </>
+        )}
+        </div>
+        {open ? (
+          <>
             <Practice
               key={language}
               language={language}

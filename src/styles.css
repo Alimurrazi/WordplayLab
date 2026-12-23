@@ -150,9 +150,6 @@ textarea { display: block; width: 100%; min-height: 104px; margin-top: 16px; pad
 @keyframes pulse { to { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
 .ipa { margin-left: 8px; white-space: nowrap; font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
-.senses { margin: 18px 0 0; padding-left: 26px; }
-.senses li { padding: 4px 0; max-width: 42em; overflow-wrap: anywhere; }
-.senses li::marker { color: var(--muted); }
 .none-found { color: var(--muted); }
 .related { margin: 14px 0 0; }
 .related div { display: grid; grid-template-columns: 92px 1fr; gap: 14px; padding: 3px 0; }
@@ -209,8 +206,6 @@ form + #word-panel .head { margin-top: 48px; }
 }
 
 /* Amber is only for saved words and progress. */
-.save svg { width: 18px; height: 18px; fill: none; stroke: var(--amber-ink); stroke-width: 2; stroke-linejoin: round; }
-.save[aria-pressed="true"] svg { fill: var(--amber); }
 .btn.due { background: var(--amber); border-color: var(--amber); color: var(--on-amber); }
 .recent .due { width: 100%; margin: 4px 0 8px; }
 .ready { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 20px; font-size: 18px; }
@@ -244,4 +239,23 @@ form + #word-panel .head { margin-top: 48px; }
   /* The icons share the line with the credit, so each sentence takes less height. */
   .said:has(.credit) + .row-actions { margin-top: -33px; }
   .said .credit { padding-right: 96px; }
+}
+
+.save { border: 1px solid var(--line); background: var(--surface); }
+.save .icon { stroke: var(--amber-ink); }
+.save[aria-pressed="true"] .icon { fill: var(--amber); }
+.head .save::after { right: auto; left: 50%; transform: translateX(-50%); }
+.senses { margin-top: 18px; }
+.senses .pos { font: italic 400 17px/1.4 var(--serif); color: var(--muted); margin: 14px 0 2px; }
+.senses ol { margin: 0; padding-left: 26px; }
+.senses li { padding: 4px 0; max-width: 34em; font: 400 20px/1.5 var(--serif); overflow-wrap: anywhere; text-wrap: pretty; }
+.senses li::marker { color: var(--muted); font: 400 16px var(--sans); }
+@media (min-width: 761px) { main { width: 100%; margin-inline: auto; } .review { margin-inline: auto; } }
+/* Wide screens: write beside the examples. Narrower ones would squeeze the sentences. */
+@media (min-width: 1400px) {
+  main.with-desk { max-width: 1380px; padding: 32px 48px; display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: auto 1fr; column-gap: 48px; align-items: start; }
+  .with-desk .reading, .with-desk .credits { grid-column: 1; }
+  .with-desk .turn { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 32px; margin-top: 0; max-height: calc(100vh - 64px); overflow-y: auto; padding: 24px; }
+  .with-desk .turn textarea { min-height: 120px; }
+  .with-desk .write { display: none; }
 }

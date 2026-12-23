@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { findRecording } from '../api/commons';
-import type { DictionaryEntry, Recording } from '../api/dictionary';
+import type { DictionaryEntry, Recording, Sense } from '../api/dictionary';
 import type { Idiom } from '../lib/idioms';
 import type { Language } from '../lib/languages';
 import { levelsOf } from '../lib/levels';
@@ -10,6 +10,7 @@ import type { Speech } from '../lib/speech';
 import { useLookup, type Lookup } from '../lib/useLookup';
 import type { WordData } from '../lib/wordData';
 import { Failed, Loading } from './Failed';
+import { Icon } from './Icon';
 import { ListenButton } from './ListenButton';
 import { ReadAloudOptions } from './ReadAloudOptions';
 
@@ -57,18 +58,33 @@ export function WordCard({ language, word, idiom, data, dictionary, speech, save
   const headword = entry?.headword.toLowerCase() === word.toLowerCase() && language !== 'en' ? entry.headword : word;
   const extra = idiom && idiom.phrase.toLowerCase() !== word.toLowerCase() ? idiom.phrase : null;
 
+  const shown = senses.slice(0, all ? MANY : FEW);
+  const groups: { pos: string; from: number; items: Sense[] }[] = [];
+  shown.forEach((s, i) => {
+    const last = groups.at(-1);
+    if (last?.pos === s.pos) last.items.push(s);
+    else groups.push({ pos: s.pos, from: i + 1, items: [s] });
+  });
+  // "A2 noun" is already shown under the word, so a "noun" heading would only repeat it.
+  const named = language === 'en' ? levelText.map(([, name]) => name) : [pos];
+  const obvious = groups.length === 1 && named.length === 1 && named[0] === pos;
+
   return (
     <>
       <div className="head">
         <h1 lang={language} id="word-heading" tabIndex={-1}>{headword}</h1>
         <ListenButton speech={speech} id="word" text={word} label={word} recording={audio?.url} />
-        <ReadAloudOptions language={language} speech={speech} recorded={audio !== null} />
-        <button type="button" className="btn save" aria-pressed={saved} aria-label={`Save ${word}`} onClick={onSave}>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" />
-          </svg>
-          {saved ? 'Saved' : 'Save'}
+        <button
+          type="button"
+          className="icon-button save"
+          data-tip={saved ? 'Saved' : 'Save'}
+          aria-pressed={saved}
+          aria-label={`Save ${word}`}
+          onClick={onSave}
+        >
+          <Icon name="star" />
         </button>
+        <ReadAloudOptions language={language} speech={speech} recorded={audio !== null} />
         <button type="button" className="btn write" onClick={onWrite}>
           Write your own
         </button>
@@ -105,13 +121,18 @@ export function WordCard({ language, word, idiom, data, dictionary, speech, save
         <p className="def none-found">No meaning found. Check the spelling, or look up one word at a time.</p>
       )}
       {senses.length > 0 && (
-        <ol className="senses">
-          {senses.slice(0, all ? MANY : FEW).map((s, i) => (
-            <li key={i}>
-              <span className="def">{s.definition}</span> <span className="small">{s.pos}</span>
-            </li>
+        <div className="senses">
+          {groups.map(({ pos: name, from, items }) => (
+            <Fragment key={name}>
+              {!obvious && <h2 className="pos">{name}</h2>}
+              <ol start={from}>
+                {items.map((s) => (
+                  <li key={s.definition}>{s.definition}</li>
+                ))}
+              </ol>
+            </Fragment>
           ))}
-        </ol>
+        </div>
       )}
       {senses.length > FEW && (
         <button type="button" className="link" aria-expanded={all} onClick={() => setAll(!all)}>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { SavedSet } from '../lib/history';
+import { Icon } from './Icon';
 import { isDue, type SavedWord } from '../lib/saved';
 
 interface Props {
@@ -70,7 +71,7 @@ export function Sidebar({ saved, onOpenSaved, onReview, reviewing, history, open
               ))}
             </ul>
           ) : (
-            <p className="small none">Save a word to practise it later.</p>
+            <p className="small none">Choose <Icon name="star" /> beside a word to practise it later.</p>
           )}
         </section>
         <section className="recent" aria-label="Recent sets">
