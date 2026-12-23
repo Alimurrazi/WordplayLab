@@ -365,3 +365,12 @@ it('keeps progress when a word is unsaved and saved again', async () => {
   await user.click(save);
   expect(JSON.parse(localStorage.getItem('wordplay-saved')!)[0].streak).toBe(4);
 });
+
+it('confirms a copy and then goes back to normal', async () => {
+  const user = await start('resilient');
+  const [copy] = await screen.findAllByRole('button', { name: /^Copy:/ });
+  await user.click(copy!);
+  expect(copy!.getAttribute('aria-label')).toMatch(/^Copied:/);
+  expect(await navigator.clipboard.readText()).toMatch(/resilient/i);
+  await waitFor(() => expect(copy!.getAttribute('aria-label')).toMatch(/^Copy:/), { timeout: 3500 });
+});

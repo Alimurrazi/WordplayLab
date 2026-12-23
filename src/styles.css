@@ -118,7 +118,6 @@ textarea { display: block; width: 100%; min-height: 104px; margin-top: 16px; pad
   .turn { margin-inline: -16px; border-radius: 0; padding: 26px 16px; }
   .ex li { gap: 12px; align-items: flex-start; }
   .ex p { padding-top: 6px; font-size: 20px; }
-  .ex .link { font-size: 14px; }
   .actions .btn { flex: 1; }
   textarea { min-height: 136px; }
 }
@@ -133,7 +132,7 @@ textarea { display: block; width: 100%; min-height: 104px; margin-top: 16px; pad
 .notice { margin-top: 10px; }
 .hint { margin-top: 20px; }
 .chip span, .head h1, .ex p, .marked, .fixed p, .turn > p { overflow-wrap: anywhere; }
-.ex .row-actions { display: flex; gap: 14px; flex: none; }
+.ex .row-actions { display: flex; gap: 0; flex: none; }
 .feedback > p + p { margin-top: 4px; }
 .feedback .marked + .why { margin-top: 0; }
 @media (max-width: 760px) {
@@ -233,3 +232,16 @@ form + #word-panel .head { margin-top: 48px; }
 .verdict.good { color: var(--green-ink); }
 .review > .btn, .review .credit { margin-top: 18px; }
 @media (prefers-reduced-motion: reduce) { .progress div { transition: none; } }
+
+.icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.small .icon { width: 16px; height: 16px; vertical-align: -3px; }
+.icon-button { position: relative; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--muted); padding: 0; }
+.icon-button:hover, .icon-button.active { background: var(--pale); color: var(--green-ink); }
+.icon-button::after { content: attr(data-tip); position: absolute; z-index: 4; right: 0; bottom: calc(100% + 4px); padding: 5px 10px; border-radius: 6px; background: var(--ink); color: var(--bg); font-size: 14px; line-height: 1.4; white-space: nowrap; pointer-events: none; opacity: 0; visibility: hidden; }
+.icon-button:focus-visible::after, .icon-button.active::after { opacity: 1; visibility: visible; }
+@media (hover: hover) { .icon-button:hover::after { opacity: 1; visibility: visible; } }
+@media (max-width: 760px) {
+  /* The icons share the line with the credit, so each sentence takes less height. */
+  .said:has(.credit) + .row-actions { margin-top: -33px; }
+  .said .credit { padding-right: 96px; }
+}

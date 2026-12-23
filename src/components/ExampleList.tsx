@@ -11,6 +11,7 @@ import { useLookup, type Lookup } from '../lib/useLookup';
 import type { WordData } from '../lib/wordData';
 import type { Level } from '../lib/words';
 import { Failed, Loading } from './Failed';
+import { Icon } from './Icon';
 import { Highlighted } from './Highlighted';
 import { ListenButton } from './ListenButton';
 
@@ -53,6 +54,11 @@ export function ExampleList({ language, word, level, idiom, data, dictionary, sp
     const ok = await navigator.clipboard.writeText(text).then(() => true, () => false);
     setCopied({ text, ok });
   };
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(null), 2500);
+    return () => clearTimeout(timer);
+  }, [copied]);
 
   const rows: Row[] = ranked?.length
     ? ranked.map((e) => ({
@@ -87,6 +93,11 @@ export function ExampleList({ language, word, level, idiom, data, dictionary, sp
       {ranked && ranked.length > 0 && level !== 'Mixed' && (
         <p className="small">Sorted to suit {level}. This is an estimate{language !== 'en' && ', based on how common the words are'}.</p>
       )}
+      {rows.length > 0 && (
+        <p className="small">
+          Choose <Icon name="pencil" /> to practise with a sentence.
+        </p>
+      )}
       <ul className="ex">
         {rows.slice(0, shown).map(({ text, level: estimate, source }) => (
           <li key={text}>
@@ -108,12 +119,14 @@ export function ExampleList({ language, word, level, idiom, data, dictionary, sp
               )}
             </div>
             <span className="row-actions">
-              <button type="button" className="link" aria-label={`Copy: ${text}`} onClick={() => copy(text)}>
-                {copied?.text !== text ? 'Copy' : copied.ok ? 'Copied' : 'Couldn’t copy'}
-              </button>
-              <button type="button" className="link" aria-label={`Practise with this: ${text}`} onClick={() => onUse(text)}>
-                Practise with this
-              </button>
+              <IconButton
+                icon={copied?.text !== text ? 'copy' : copied.ok ? 'done' : 'failed'}
+                tip={copied?.text !== text ? 'Copy' : copied.ok ? 'Copied' : 'Couldn’t copy'}
+                active={copied?.text === text}
+                about={text}
+                onClick={() => copy(text)}
+              />
+              <IconButton icon="pencil" tip="Practise with this" about={text} onClick={() => onUse(text)} />
             </span>
           </li>
         ))}
@@ -124,5 +137,23 @@ export function ExampleList({ language, word, level, idiom, data, dictionary, sp
         </button>
       )}
     </>
+  );
+}
+
+interface IconButtonProps {
+  icon: Parameters<typeof Icon>[0]['name'];
+  /** Shown on hover and keyboard focus. */
+  tip: string;
+  /** Keeps the tip visible, to confirm what just happened. */
+  active?: boolean;
+  about: string;
+  onClick: () => void;
+}
+
+function IconButton({ icon, tip, active, about, onClick }: IconButtonProps) {
+  return (
+    <button type="button" className={`icon-button${active ? ' active' : ''}`} data-tip={tip} aria-label={`${tip}: ${about}`} onClick={onClick}>
+      <Icon name={icon} />
+    </button>
   );
 }
