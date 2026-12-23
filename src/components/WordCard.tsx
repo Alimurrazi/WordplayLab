@@ -1,5 +1,6 @@
 import { Fragment, useState } from 'react';
 import { findRecording } from '../api/commons';
+import { suggestSpelling } from '../api/spelling';
 import type { DictionaryEntry, Recording, Sense } from '../api/dictionary';
 import type { Idiom } from '../lib/idioms';
 import type { Language } from '../lib/languages';
@@ -23,6 +24,7 @@ interface Props {
   speech: Speech;
   saved: boolean;
   onSave: () => void;
+  onCorrect: (word: string) => void;
   onWrite: () => void;
   onExplore: (word: string) => void;
 }
@@ -35,13 +37,19 @@ function pickRecording(recordings: Recording[], lang: string | undefined): Recor
   return recordings.find((r) => r.region === region) ?? recordings[0];
 }
 
-export function WordCard({ language, word, idiom, data, dictionary, speech, saved, onSave, onWrite, onExplore }: Props) {
+export function WordCard({ language, word, idiom, data, dictionary, speech, saved, onSave, onCorrect, onWrite, onExplore }: Props) {
   const [all, setAll] = useState(false);
   const entry = dictionary.state === 'ready' ? dictionary.data : null;
   const isPhrase = /\s/.test(word);
   const levels = data?.table && !isPhrase ? levelsOf(data.table, word) : null;
   const senses = idiom ? [] : sortSenses(entry, levels);
   const pos = senses[0]?.pos ?? '';
+
+  // Some misspellings have their own entry: "Misspelling of receive."
+  const noted = /^(?:common )?misspelling of ([\p{L}' -]+)/iu.exec(entry?.senses[0]?.definition ?? '')?.[1]?.trim();
+  const unknown = !idiom && dictionary.state === 'ready' && !entry?.senses.length;
+  const spelling = useLookup(unknown ? `spelling:${language}:${word}` : null, () => suggestSpelling(word, language));
+  const suggestions = noted ? [noted] : unknown && spelling.state === 'ready' ? spelling.data : [];
 
   const recording = pickRecording(entry?.recordings ?? [], speech.voice?.lang);
   const audioLookup = useLookup(recording ? `audio:${recording.pageId}` : null, () => findRecording(recording!.pageId));
@@ -117,9 +125,21 @@ export function WordCard({ language, word, idiom, data, dictionary, speech, save
       {!idiom && dictionary.state === 'failed' && (
         <Failed what="The meaning couldn’t load." problem={dictionary.problem} onRetry={dictionary.retry} />
       )}
-      {!idiom && dictionary.state === 'ready' && !senses.length && (
-        <p className="def none-found">No meaning found. Check the spelling, or look up one word at a time.</p>
-      )}
+      <div role="status">
+        {suggestions.length > 0 && (
+          <div className="did-you-mean">
+            <span>Did you mean</span>
+            {suggestions.map((s) => (
+              <button type="button" className="btn" lang={language} key={s} onClick={() => onCorrect(s)}>
+                {s}
+              </button>
+            ))}
+          </div>
+        )}
+        {unknown && spelling.state !== 'loading' && !suggestions.length && (
+          <p className="def none-found">No meaning found. Check the spelling, or look up one word at a time.</p>
+        )}
+      </div>
       {senses.length > 0 && (
         <div className="senses">
           {groups.map(({ pos: name, from, items }) => (

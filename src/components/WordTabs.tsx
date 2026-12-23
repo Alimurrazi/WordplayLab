@@ -6,7 +6,11 @@ interface Props {
   onSelect: (word: string) => void;
 }
 
+/** Not a word anyone can type, because words are trimmed. */
+export const TOGETHER = ' together ';
+
 export function WordTabs({ words, selected, onSelect }: Props) {
+  const tabs = [...words, TOGETHER];
   const list = useRef<HTMLDivElement>(null);
   return (
     <div
@@ -17,12 +21,12 @@ export function WordTabs({ words, selected, onSelect }: Props) {
       onKeyDown={(e) => {
         const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
         if (!step) return;
-        const next = (words.indexOf(selected) + step + words.length) % words.length;
-        onSelect(words[next]!);
+        const next = (tabs.indexOf(selected) + step + tabs.length) % tabs.length;
+        onSelect(tabs[next]!);
         (list.current?.children[next] as HTMLElement).focus();
       }}
     >
-      {words.map((word) => (
+      {tabs.map((word) => (
         <button
           key={word}
           type="button"
@@ -32,7 +36,7 @@ export function WordTabs({ words, selected, onSelect }: Props) {
           tabIndex={word === selected ? 0 : -1}
           onClick={() => onSelect(word)}
         >
-          {word}
+          {word === TOGETHER ? 'All together' : word}
         </button>
       ))}
     </div>

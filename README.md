@@ -8,7 +8,11 @@ interface is in English.
 
 - **Look up a word or phrase:** meaning, pronunciation, similar words, and how
   hard or how common it is.
-- **Read real sentences** with your word highlighted, sorted to suit your level.
+- **Fix the spelling:** a misspelled word gets a "Did you mean…?" suggestion.
+- **Use several words at once:** "All together" finds sentences that combine your
+  words, and asks you to write one.
+- **Read real sentences** with your word highlighted, sorted to suit your level. In English you can choose the tense and
+  simple, compound or complex sentences.
 - **Listen** to words, sentences and your own writing, at normal or slow speed.
 - **Write and check** your own sentence. Mistakes are marked, with the reason.
 - **Save words and review them** with fill-in-the-blank questions. Words you
@@ -56,6 +60,7 @@ Open the address it prints.
 ## Privacy
 
 - Words you look up are sent to the services above.
+- A word with no meaning found is also sent to LanguageTool, to suggest a spelling.
 - Your own sentence goes to LanguageTool only when you press **Check grammar**.
 - Voices marked **Online** send the text to the browser's maker. On-device voices
   do not, and are used first when there is one.
@@ -63,7 +68,10 @@ Open the address it prints.
 
 ## Known limits
 
-- Grammar checks miss some mistakes, such as "Yesterday I go to school".
+- Grammar checks miss some mistakes, such as "Yesterday I go to school", and cannot
+  tell whether a sentence makes sense.
+- Tense, sentence type and Formal/Informal labels are worked out from the wording.
+  They are English only and sometimes wrong or missing.
 - Example sentences are written by volunteers. Crude words are filtered out, but
   not perfectly, so check it before using it with children.
 - Meanings come from Wiktionary, which is not written for learners.

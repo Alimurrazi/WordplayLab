@@ -1,21 +1,19 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import type { DictionaryEntry } from '../api/dictionary';
 import { findExamples } from '../api/tatoeba';
 import type { Idiom } from '../lib/idioms';
 import { LANGUAGES, type Language } from '../lib/languages';
 import { highlight } from '../lib/forms';
 import { rankSentences } from '../lib/rankSentences';
+import { registerOf } from '../lib/register';
+import { sentenceType, STRUCTURES, TENSES, type Structure, type Tense } from '../lib/sentenceType';
 import type { ReviewExample } from '../lib/saved';
 import type { Speech } from '../lib/speech';
 import { useLookup, type Lookup } from '../lib/useLookup';
 import type { WordData } from '../lib/wordData';
 import type { Level } from '../lib/words';
 import { Failed, Loading } from './Failed';
-import { Icon } from './Icon';
-import { Highlighted } from './Highlighted';
-import { ListenButton } from './ListenButton';
-
-const PAGE = 5;
+import { SentenceList, type Row } from './SentenceList';
 
 interface Props {
   language: Language;
@@ -25,18 +23,19 @@ interface Props {
   data: WordData | null;
   dictionary: Lookup<DictionaryEntry | null>;
   speech: Speech;
+  filters: Filters;
+  onFilters: (filters: Filters) => void;
   onUse: (sentence: string) => void;
   /** Reports a sentence that works as a fill-in-the-blank question. */
   onExample: (example: ReviewExample) => void;
 }
 
-interface Row {
-  text: string;
-  level?: string;
-  source?: { href: string; name: string };
+export interface Filters {
+  tense: Tense | 'Any';
+  structure: Structure | 'Any';
 }
 
-export function ExampleList({ language, word, level, idiom, data, dictionary, speech, onUse, onExample }: Props) {
+export function ExampleList({ language, word, level, idiom, data, dictionary, speech, filters, onFilters, onUse, onExample }: Props) {
   const search = idiom?.core ?? word;
   // Outside English, the dictionary's list of forms decides which sentences really use the word.
   const waiting = language !== 'en' && dictionary.state === 'loading';
@@ -44,31 +43,30 @@ export function ExampleList({ language, word, level, idiom, data, dictionary, sp
   const lookup = useLookup(waiting ? null : `examples:${language}:${level}:${search}:${forms.length}`, () =>
     findExamples(search, level, language, forms),
   );
-  const [shown, setShown] = useState(PAGE);
-  const [copied, setCopied] = useState<{ text: string; ok: boolean } | null>(null);
 
   const found = lookup.state === 'ready' ? lookup.data : null;
   const ranked = useMemo(() => (found && data ? rankSentences(found, search, level, data, forms) : null), [found, data, search, level, forms]);
 
-  const copy = async (text: string) => {
-    const ok = await navigator.clipboard.writeText(text).then(() => true, () => false);
-    setCopied({ text, ok });
-  };
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(null), 2500);
-    return () => clearTimeout(timer);
-  }, [copied]);
-
   const rows: Row[] = ranked?.length
     ? ranked.map((e) => ({
         text: e.text,
-        level: level === 'Mixed' && language === 'en' ? `About ${e.level}` : undefined,
+        labels: language === 'en' ? [level === 'Mixed' ? `About ${e.level}` : null, registerOf(e.text)].filter((l) => l !== null) : [],
         source: { href: `https://tatoeba.org/en/sentences/show/${e.id}`, name: `${e.owner ?? 'Tatoeba'} · ${e.license}` },
       }))
     : idiom && (ranked || lookup.state === 'failed')
-      ? [{ text: idiom.example }]
+      ? [{ text: idiom.example, labels: [] }]
       : [];
+
+  const filtering = language === 'en' && (filters.tense !== 'Any' || filters.structure !== 'Any');
+  const matching = useMemo(() => {
+    if (!filtering || !data?.table) return rows;
+    const { table } = data;
+    return rows.filter((r) => {
+      const type = sentenceType(r.text, table);
+      return (filters.tense === 'Any' || type.tense === filters.tense) && (filters.structure === 'Any' || type.structure === filters.structure);
+    });
+    // `rows` is rebuilt on every render from these.
+  }, [ranked, lookup.state, filtering, filters, data]);
 
   const best = rows.find((r) => r.text.split(/\s+/).length >= search.split(/\s+/).length + 3) ?? rows[0];
   useEffect(() => {
@@ -93,67 +91,47 @@ export function ExampleList({ language, word, level, idiom, data, dictionary, sp
       {ranked && ranked.length > 0 && level !== 'Mixed' && (
         <p className="small">Sorted to suit {level}. This is an estimate{language !== 'en' && ', based on how common the words are'}.</p>
       )}
-      {rows.length > 0 && (
-        <p className="small">
-          Choose <Icon name="pencil" /> to practise with a sentence.
+      {language === 'en' && ranked && ranked.length > 0 && (
+        <div className="filters" role="group" aria-label="Sentence type">
+          <label>
+            Tense
+            <select value={filters.tense} onChange={(e) => onFilters({ ...filters, tense: e.target.value as Filters['tense'] })}>
+              <option>Any</option>
+              {TENSES.map((t) => (
+                <option key={t}>{t}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Sentence
+            <select
+              value={filters.structure}
+              onChange={(e) => onFilters({ ...filters, structure: e.target.value as Filters['structure'] })}
+            >
+              <option>Any</option>
+              {STRUCTURES.map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
+      {filtering && rows.length > 0 && (
+        <p className="small" role="status">
+          {matching.length
+            ? `${matching.length} of ${rows.length} sentences match. This is worked out from the wording, so a few may be wrong.`
+            : `None of these ${rows.length} sentences match. Choose “Any” to see them all.`}
         </p>
       )}
-      <ul className="ex">
-        {rows.slice(0, shown).map(({ text, level: estimate, source }) => (
-          <li key={text}>
-            <ListenButton speech={speech} id={`example:${text}`} text={text} label={text} />
-            <div className="said">
-              <p lang={language}>
-                <Highlighted text={text} word={search} language={language} forms={forms} />
-              </p>
-              {(source || estimate) && (
-                <span className="small credit">
-                  {estimate}
-                  {estimate && source && '. '}
-                  {source && (
-                    <a href={source.href} target="_blank" rel="noreferrer">
-                      {source.name}
-                    </a>
-                  )}
-                </span>
-              )}
-            </div>
-            <span className="row-actions">
-              <IconButton
-                icon={copied?.text !== text ? 'copy' : copied.ok ? 'done' : 'failed'}
-                tip={copied?.text !== text ? 'Copy' : copied.ok ? 'Copied' : 'Couldn’t copy'}
-                active={copied?.text === text}
-                about={text}
-                onClick={() => copy(text)}
-              />
-              <IconButton icon="pencil" tip="Practise with this" about={text} onClick={() => onUse(text)} />
-            </span>
-          </li>
-        ))}
-      </ul>
-      {shown < rows.length && (
-        <button type="button" className="link" onClick={() => setShown(shown + PAGE)}>
-          Show more sentences
-        </button>
-      )}
+      <SentenceList
+        key={`${filters.tense}:${filters.structure}`}
+        rows={matching}
+        language={language}
+        words={[search]}
+        forms={forms}
+        speech={speech}
+        onUse={onUse}
+      />
     </>
-  );
-}
-
-interface IconButtonProps {
-  icon: Parameters<typeof Icon>[0]['name'];
-  /** Shown on hover and keyboard focus. */
-  tip: string;
-  /** Keeps the tip visible, to confirm what just happened. */
-  active?: boolean;
-  about: string;
-  onClick: () => void;
-}
-
-function IconButton({ icon, tip, active, about, onClick }: IconButtonProps) {
-  return (
-    <button type="button" className={`icon-button${active ? ' active' : ''}`} data-tip={tip} aria-label={`${tip}: ${about}`} onClick={onClick}>
-      <Icon name={icon} />
-    </button>
   );
 }

@@ -3,18 +3,31 @@ import type { Language } from './languages';
 /** Irregular forms of common words: base form first. */
 const IRREGULAR = `be am is are was were been being
 have has had having|do does did done|go goes went gone|say said|get got gotten|make made|know knew known
-think thought|take took taken|see saw seen|come came|give gave given|find found|tell told|feel felt|leave left
+think thought|take took taken|see saw seen|come came come|give gave given|find found|tell told|feel felt|leave left
 keep kept|begin began begun|bring brought|write wrote written|sit sat|stand stood|lose lost|pay paid|meet met
-run ran|speak spoke spoken|buy bought|break broke broken|eat ate eaten|fall fell fallen|send sent|build built
+run ran run|speak spoke spoken|buy bought|break broke broken|eat ate eaten|fall fell fallen|send sent|build built
 drive drove driven|sleep slept|teach taught|catch caught|choose chose chosen|grow grew grown|hold held|hear heard
 win won|forget forgot forgotten|understand understood|sing sang sung|swim swam swum|drink drank drunk|fly flew flown
 draw drew drawn|wear wore worn|throw threw thrown|spend spent|sell sold|hide hid hidden|ride rode ridden|rise rose risen
+become became become|feed fed|fight fought|forgive forgave forgiven|freeze froze frozen|hang hung|lead led|lend lent|light lit|mean meant
+ring rang rung|shake shook shaken|shine shone|shoot shot|steal stole stolen|stick stuck|strike struck|swear swore sworn|wake woke woken|deal dealt|dig dug
 man men|woman women|child children|foot feet|tooth teeth|mouse mice|good better best|bad worse worst`
   .split(/[|\n]/)
   .map((line) => line.trim().split(' '));
 
 const FORMS = new Map(IRREGULAR.map(([base, ...rest]) => [base!, rest]));
 const BASE = new Map(IRREGULAR.flatMap(([base, ...rest]) => rest.map((form) => [form, base!] as const)));
+
+/** Simple past and past participle of an irregular verb form, e.g. "went" and "gone". */
+export const IRREGULAR_PAST = new Set<string>();
+export const IRREGULAR_PARTICIPLE = new Set<string>();
+for (const [base, ...rest] of IRREGULAR) {
+  if (base === 'be' || base === 'have' || base === 'do' || /^(?:man|woman|child|foot|tooth|mouse|good|bad)$/.test(base!)) continue;
+  // "go goes went gone" lists the -s form as well.
+  const past = rest.filter((form) => !form.endsWith('s'));
+  IRREGULAR_PAST.add(past[0]!);
+  IRREGULAR_PARTICIPLE.add(past.at(-1)!);
+}
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 

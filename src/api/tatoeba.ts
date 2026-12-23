@@ -53,3 +53,33 @@ export function findExamples(word: string, level: Level, language: Language, for
     return [...found.values()];
   });
 }
+
+export interface Together {
+  /** Whether the sentences use every word, or only two of them. */
+  all: boolean;
+  examples: Example[];
+}
+
+/** Sentences that use several words at once: all of them if possible, otherwise pairs. */
+export function findTogether(words: string[], language: Language): Promise<Together> {
+  return cached(`together:${language}:${words.join('|').toLowerCase()}`, async () => {
+    const lookFor = async (group: string[]): Promise<Example[]> => {
+      const texts = group.map(searchText);
+      if (texts.some((t) => !t)) return [];
+      const query = texts.map((t) => (t.includes(' ') ? `"${t}"` : t)).join(' ');
+      const params = new URLSearchParams({ lang: LANGUAGES[language].tatoeba, sort: 'random', limit: '60', word_count: '4-26', q: query });
+      const reply = await getJson<Reply>(`https://api.tatoeba.org/unstable/sentences?${params}`, 25_000);
+      return (reply?.data ?? [])
+        .filter((s) => !s.is_unapproved && !CRUDE[language].test(s.text))
+        .filter((s) => group.every((w) => highlight(s.text, w, language).some((p) => p.hit)))
+        .map(({ id, text, owner, license }) => ({ id, text, owner, license }));
+    };
+    const complete = await lookFor(words);
+    if (complete.length || words.length < 3) return { all: true, examples: complete.slice(0, 20) };
+    // Each search takes a few seconds, so try only three pairs.
+    const pairs = [[0, 1], [1, 2], [0, 2]].map((pair) => pair.map((i) => words[i]!));
+    const found: Example[] = [];
+    for (const pair of pairs) found.push(...(await lookFor(pair)).slice(0, 5));
+    return { all: false, examples: [...new Map(found.map((e) => [e.id, e])).values()] };
+  });
+}

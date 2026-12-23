@@ -47,8 +47,8 @@ export function toIssues(response: LanguageToolResponse, text: string, language:
   });
 }
 
-/** Call only when the learner asks for a check: the free service forbids automated requests. */
-export async function checkWithLanguageTool(text: string, language: Language, signal?: AbortSignal): Promise<Issue[]> {
+/** Call only when the learner asks for something: the free service forbids automated requests. */
+export async function requestCheck(text: string, language: Language, signal?: AbortSignal): Promise<LanguageToolResponse> {
   const timeout = AbortSignal.timeout(TIMEOUT_MS);
   const response = await fetch(URL_CHECK, {
     method: 'POST',
@@ -56,5 +56,8 @@ export async function checkWithLanguageTool(text: string, language: Language, si
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   });
   if (!response.ok) throw new LanguageToolError(response.status);
-  return toIssues((await response.json()) as LanguageToolResponse, text, language);
+  return (await response.json()) as LanguageToolResponse;
 }
+
+export const checkWithLanguageTool = async (text: string, language: Language, signal?: AbortSignal): Promise<Issue[]> =>
+  toIssues(await requestCheck(text, language, signal), text, language);

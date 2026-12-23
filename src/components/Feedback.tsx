@@ -13,21 +13,34 @@ const PROBLEM = {
 interface Props {
   language: Language;
   result: GrammarResult;
-  word: string;
+  words: string[];
+  /** One of the words, used where it does not seem to fit. */
+  hint: string | null;
   speech: Speech;
   onUse: (text: string) => void;
 }
 
-export function Feedback({ language, result, word, speech, onUse }: Props) {
+export function Feedback({ language, result, words, hint, speech, onUse }: Props) {
   const { text, issues, onlineProblem } = result;
   const [picks, setPicks] = useState<Record<number, string>>({});
   const problem = onlineProblem && <p>{PROBLEM[onlineProblem]}</p>;
 
+  const meaning = hint && (
+    <div className="meaning">
+      <h4>Check the meaning</h4>
+      <p>
+        “{hint}” usually describes something, so it often needs a noun after it: “{hint} …”. What is {hint} in your
+        sentence?
+      </p>
+    </div>
+  );
+
   if (!issues.length) {
     return (
       <div className="feedback">
-        <h3>{onlineProblem ? 'The basic checks found nothing' : 'No mistakes found'}</h3>
-        {problem || <p>Automatic checks can still miss things, such as the wrong tense.</p>}
+        <h3>{onlineProblem ? 'The basic checks found nothing' : 'No grammar mistakes found'}</h3>
+        {meaning}
+        {problem || <p>This checks grammar and spelling only. It can’t tell whether your sentence makes sense or uses the right tense.</p>}
       </div>
     );
   }
@@ -39,7 +52,7 @@ export function Feedback({ language, result, word, speech, onUse }: Props) {
   const marked: ReactNode[] = [];
   let at = 0;
   issues.forEach((issue, i) => {
-    marked.push(<Highlighted key={`t${i}`} text={text.slice(at, issue.offset)} word={word} language={language} />);
+    marked.push(<Highlighted key={`t${i}`} text={text.slice(at, issue.offset)} words={words} language={language} />);
     at = issue.offset + issue.length;
     marked.push(
       <span className="wrong" key={`w${i}`}>
@@ -48,12 +61,13 @@ export function Feedback({ language, result, word, speech, onUse }: Props) {
       </span>,
     );
   });
-  marked.push(<Highlighted key="end" text={text.slice(at)} word={word} language={language} />);
+  marked.push(<Highlighted key="end" text={text.slice(at)} words={words} language={language} />);
 
   return (
     <div className="feedback">
       <h3>{issues.length === 1 ? '1 thing to look at' : `${issues.length} things to look at`}</h3>
       {problem}
+      {meaning}
       <p className="marked" lang={language}>
         {marked}
       </p>

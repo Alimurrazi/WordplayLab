@@ -86,7 +86,7 @@ it('makes a set, switches words, remembers it and reopens it', async () => {
   cleanup();
   render(<App />);
   await user.click(screen.getByRole('button', { name: 'resilient, break the ice' }));
-  expect(screen.getAllByRole('tab')).toHaveLength(2);
+  expect(screen.getAllByRole('tab')).toHaveLength(3); // two words and "All together"
 });
 
 it('asks for a word when there is none', async () => {
@@ -103,7 +103,7 @@ it('suggests the expression hidden in separate words', async () => {
 
 it('sends text only on click, shows fixes, applies them, and clears on edit', async () => {
   grammar = async () => json(mistakes);
-  const user = await start('ice');
+  const user = await start('resilient');
   const box = screen.getByLabelText<HTMLTextAreaElement>('Your sentence');
   await user.type(box, 'He is more taller than me. I am agree. We discuss about it. I have 20 years. I could of gone.');
   expect(grammarCalls()).toBe(0);
@@ -293,7 +293,7 @@ it('explores a similar word in the same set and keeps unsearched words', async (
   expect(screen.queryByRole('tab')).toBeNull();
   await user.type(screen.getByLabelText('Add a word or phrase'), 'ice{Enter}');
   await user.click(await screen.findByRole('button', { name: 'flexible' }));
-  expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['resilient', 'flexible']);
+  expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['resilient', 'flexible', 'All together']);
   expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'flexible' }));
   expect(screen.getByRole('button', { name: 'Remove ice' })).toBeTruthy();
   expect(JSON.parse(localStorage.getItem('wordplay-history')!)).toHaveLength(1);
@@ -379,4 +379,52 @@ it('names the kind of word once, not after every meaning', async () => {
   await start('resilient');
   await screen.findByText(/Returning quickly to normal/);
   expect(screen.getAllByText(/adjective/)).toHaveLength(1);
+});
+
+it('suggests the right spelling and swaps the word in the set', async () => {
+  grammar = async () => json({ matches: [{ message: '', offset: 0, length: 9, replacements: [{ value: 'resilient' }], rule: { id: 'X', category: { id: 'TYPOS' } } }] });
+  const user = await start('ice, resiliant');
+  await user.click(screen.getByRole('tab', { name: 'resiliant' }));
+  await user.click(await screen.findByRole('button', { name: 'resilient' }));
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('resilient');
+  expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['ice', 'resilient', 'All together']);
+  expect(screen.queryByRole('button', { name: 'Remove resiliant' })).toBeNull();
+  expect(localStorage.getItem('wordplay-history')).not.toContain('resiliant');
+});
+
+it('checks that every word is used when practising them together', async () => {
+  const user = await start('resilient, ice');
+  await user.click(screen.getByRole('tab', { name: 'All together' }));
+  expect(screen.getByText(/with “resilient” and “ice”/)).toBeTruthy();
+  expect(await screen.findByText(/No real sentence in our source/)).toBeTruthy();
+  const box = screen.getByLabelText('Your sentence');
+  await user.type(box, 'The ice is thin');
+  expect(screen.getByText('Still to use: resilient')).toBeTruthy();
+  await user.type(box, ' but resilient.');
+  expect(screen.getByText('You have used every word.')).toBeTruthy();
+});
+
+it('filters sentences by type and says how many match', async () => {
+  const user = await start('resilient');
+  await user.selectOptions(await screen.findByLabelText('Tense'), 'Present');
+  expect(screen.getByText(/\d+ of \d+ sentences match/)).toBeTruthy();
+  await user.selectOptions(screen.getByLabelText('Tense'), 'Future');
+  expect(screen.getByText(/None of these|of \d+ sentences match/)).toBeTruthy();
+});
+
+it('does not claim that a sentence makes sense', async () => {
+  const user = await start('contemporary');
+  await user.type(screen.getByLabelText('Your sentence'), 'She is studying contemporary.');
+  await user.click(screen.getByRole('button', { name: 'Check grammar' }));
+  expect(await screen.findByText('No grammar mistakes found')).toBeTruthy();
+  expect(screen.getByText('Check the meaning')).toBeTruthy();
+  expect(screen.getByText(/can’t tell whether your sentence makes sense/)).toBeTruthy();
+});
+
+it('points out a misspelled word before its tab is opened', async () => {
+  grammar = async () => json({ matches: [{ message: '', offset: 0, length: 5, replacements: [{ value: 'journey' }], rule: { id: 'X', category: { id: 'TYPOS' } } }] });
+  const user = await start('resilient, journy');
+  await user.click(await screen.findByRole('button', { name: 'Change to “journey”' }));
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('journey');
+  expect(screen.queryByText(/may be misspelled/)).toBeNull();
 });

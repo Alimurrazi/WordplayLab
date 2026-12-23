@@ -9,7 +9,7 @@ import { useLookup } from '../lib/useLookup';
 import { loadWordData, type WordData } from '../lib/wordData';
 import type { Level } from '../lib/words';
 import { lookUp } from '../api/dictionary';
-import { ExampleList } from './ExampleList';
+import { ExampleList, type Filters } from './ExampleList';
 import { WordCard } from './WordCard';
 
 interface Props {
@@ -20,6 +20,10 @@ interface Props {
   /** Whether word tabs are shown above. */
   tabbed: boolean;
   onUse: (sentence: string) => void;
+  filters: Filters;
+  onFilters: (filters: Filters) => void;
+  /** Replaces a misspelled word in the set. */
+  onCorrect: (word: string) => void;
   saved: SavedWord | undefined;
   onSave: (details: SavedDetails) => void;
   /** Adds what was still loading when the word was saved. */
@@ -28,7 +32,7 @@ interface Props {
   onExplore: (word: string) => void;
 }
 
-export function WordPanel({ language, word, level, speech, tabbed, onUse, saved, onSave, onComplete, onWrite, onExplore }: Props) {
+export function WordPanel({ language, word, level, speech, tabbed, onUse, filters, onFilters, onCorrect, saved, onSave, onComplete, onWrite, onExplore }: Props) {
   const [data, setData] = useState<WordData | null>(null);
   const idiom = language === 'en' ? findIdiom(word) : undefined;
   const dictionary = useLookup(`dictionary:${language}:${word}`, () => lookUp(word, language));
@@ -63,6 +67,7 @@ export function WordPanel({ language, word, level, speech, tabbed, onUse, saved,
         speech={speech}
         saved={saved !== undefined}
         onSave={() => onSave({ meaning, example })}
+        onCorrect={onCorrect}
         onWrite={onWrite}
         onExplore={onExplore}
       />
@@ -74,6 +79,8 @@ export function WordPanel({ language, word, level, speech, tabbed, onUse, saved,
         data={data}
         dictionary={dictionary}
         speech={speech}
+        filters={filters}
+        onFilters={onFilters}
         onUse={onUse}
         onExample={setExample}
       />

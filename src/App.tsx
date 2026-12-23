@@ -4,8 +4,11 @@ import { Review } from './components/Review';
 import { Practice } from './components/Practice';
 import { Sidebar } from './components/Sidebar';
 import { WordInput } from './components/WordInput';
+import type { Filters } from './components/ExampleList';
 import { WordPanel } from './components/WordPanel';
-import { WordTabs } from './components/WordTabs';
+import { SpellingNotice } from './components/SpellingNotice';
+import { TogetherPanel } from './components/TogetherPanel';
+import { TOGETHER, WordTabs } from './components/WordTabs';
 import { readHistory, remember, writeHistory, type SavedSet } from './lib/history';
 import { findHiddenIdiom } from './lib/idioms';
 import { LANGUAGES, readLanguage, saveLanguage, type Language } from './lib/languages';
@@ -40,6 +43,7 @@ export function App() {
   const [history, setHistory] = useState(readHistory);
   const box = useRef<HTMLTextAreaElement>(null);
   const [cleared, setCleared] = useState<{ language: Language; sets: SavedSet[] } | null>(null);
+  const [filters, setFilters] = useState<Filters>({ tense: 'Any', structure: 'Any' });
   const focusWord = useRef(false);
   const [saved, setSaved] = useState(readSaved);
   const [review, setReview] = useState<SavedWord[] | null>(null);
@@ -101,6 +105,19 @@ export function App() {
       word: words.find((w) => w.toLowerCase() === added.toLowerCase()) ?? added,
       draft: { ...draft, words: addWords(draft.words, added) },
     });
+  };
+  /** Swaps a misspelled word for the right one, in the set and the search box, and opens it. */
+  const correct = (wrong: string, right: string) => {
+    if (!open) return;
+    const swap = (words: string[]) => words.map((w) => (w === wrong ? right : w)).filter((w, i, all) => all.findIndex((x) => x.toLowerCase() === w.toLowerCase()) === i);
+    const words = swap(open.words);
+    const next = remember(
+      history.filter((h) => h.id !== open.id),
+      { language, words, level: open.level, context: open.context },
+    );
+    keep(next);
+    focusWord.current = true;
+    change({ open: next[0]!, word: words.find((w) => w.toLowerCase() === right.toLowerCase())!, draft: { ...draft, words: swap(draft.words) } });
   };
   // The button that was pressed is gone, so continue from the new word's heading.
   useEffect(() => {
@@ -187,6 +204,9 @@ export function App() {
                 }}
               />
             )}
+            {open.words.length > 1 && (
+              <SpellingNotice language={language} words={open.words.filter((w) => w !== word)} onCorrect={correct} />
+            )}
             {hidden && (
               <p className="hint">
                 Together, your words make an expression.{' '}
@@ -199,6 +219,16 @@ export function App() {
                 </button>
               </p>
             )}
+            {word === TOGETHER ? (
+              <TogetherPanel
+                key={open.id}
+                language={language}
+                words={open.words}
+                speech={speech}
+                onUse={(sentence) => replace(sentence, 'Your draft was replaced.')}
+                onWrite={write}
+              />
+            ) : (
             <WordPanel
               key={`${open.id}:${word}`}
               language={language}
@@ -222,9 +252,13 @@ export function App() {
               onComplete={(details) =>
                 changeSaved((all) => all.map((s) => (isSame(s, { language, word }) ? { ...s, ...details } : s)))
               }
+              filters={filters}
+              onFilters={setFilters}
+              onCorrect={(right) => correct(word, right)}
               onWrite={write}
               onExplore={explore}
             />
+            )}
           </>
         )}
         </div>
@@ -233,7 +267,7 @@ export function App() {
             <Practice
               key={language}
               language={language}
-              word={word}
+              words={word === TOGETHER ? open.words : [word]}
               context={open.context}
               onContext={(context) => {
                 const next = { ...open, context };

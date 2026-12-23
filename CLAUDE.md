@@ -33,7 +33,10 @@ dictionary, because its list of word forms decides which sentences match.
 - **Never mark correct writing as wrong.** This is why the app was rebuilt. A rule
   in `localGrammar.ts` must be wrong everywhere it matches; add a test with correct
   sentences that look similar.
-- **Call LanguageTool only when the learner clicks.** Its terms forbid automated
+- **Do not guess.** `sentenceType`, `registerOf` and `usageHint` return null when they
+  are not sure. There is no AI in the app: never claim it understands meaning.
+- **Call LanguageTool only when the learner clicks** "Check grammar", or once for a
+  searched word that has no dictionary entry. Its terms forbid automated
   requests. Never check while typing.
 - **One service failing must not break the page.** Use `useLookup` and `Failed`.
 - **Show API text as text.** No `dangerouslySetInnerHTML`.
