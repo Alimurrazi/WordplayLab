@@ -1,5 +1,7 @@
 # Wordplay Lab
 
+**Try it: https://alimurrazi.github.io/WordplayLab/**
+
 Learn words by seeing how they are really used, then write your own sentence and
 check it. For people learning **English, Spanish, French or German**. The
 interface is in English.
@@ -36,7 +38,9 @@ Open the address it prints.
 | `npm run build:cefr` | Rebuild the English level list from `data/` |
 | `npm run build:frequency` | Download and rebuild the other word lists |
 
-`dist/` is a plain static site, so any static web host can serve it.
+`dist/` is a plain static site, so any static web host can serve it. Every push to
+`master` is tested and then published to GitHub Pages by
+`.github/workflows/deploy.yml`.
 
 ## Where the data comes from
 

@@ -11,7 +11,9 @@ See `README.md` for features and data sources.
 - `npx tsc --noEmit`: type check
 - `npm run build`: type check and build
 
-Run the type check and tests before calling a change done.
+Run the type check and tests before calling a change done. **A push to `master`
+publishes the live site** (https://alimurrazi.github.io/WordplayLab/) if tests pass.
+Keep `base: './'` in `vite.config.ts`: the site is served from a sub-folder.
 
 ## Layout
 
