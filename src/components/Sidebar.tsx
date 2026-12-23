@@ -9,10 +9,12 @@ interface Props {
   openId: number | null;
   onOpen: (set: SavedSet) => void;
   onClear: () => void;
+  /** Set while cleared sets can still be brought back. */
+  onUndoClear: (() => void) | null;
   speech: Speech;
 }
 
-export function Sidebar({ language, history, openId, onOpen, onClear, speech }: Props) {
+export function Sidebar({ language, history, openId, onOpen, onClear, onUndoClear, speech }: Props) {
   const [menu, setMenu] = useState(false);
   const local = speech.voices.filter((v) => v.localService);
   const online = speech.voices.filter((v) => !v.localService);
@@ -39,6 +41,16 @@ export function Sidebar({ language, history, openId, onOpen, onClear, speech }: 
               </button>
             )}
           </div>
+          <div role="status">
+            {onUndoClear && (
+              <p className="undo none">
+                Recent sets cleared.{' '}
+                <button type="button" className="link" onClick={onUndoClear}>
+                  Undo
+                </button>
+              </p>
+            )}
+          </div>
           {history.length ? (
             <ul>
               {history.map((set) => (
@@ -57,7 +69,7 @@ export function Sidebar({ language, history, openId, onOpen, onClear, speech }: 
               ))}
             </ul>
           ) : (
-            <p className="small none">Sets you make will appear here.</p>
+            !onUndoClear && <p className="small none">Sets you make will appear here.</p>
           )}
         </section>
         <section className="settings" aria-label="Read-aloud settings">

@@ -130,7 +130,7 @@ it('ignores a check that finishes after the sentence was edited', async () => {
 
 it('reads aloud with an on-device voice, stops, and swaps sentences', async () => {
   const user = await start('resilient');
-  const panel = within(screen.getByRole('tabpanel'));
+  const panel = within(screen.getByRole('region', { name: 'resilient' }));
   await panel.findAllByRole('button', { name: /^Copy/ });
   const [, first, second] = panel.getAllByRole('button', { name: /^Listen/ });
   await user.click(first!);
@@ -156,7 +156,7 @@ it('hides the listen buttons without an English voice', async () => {
 it('shows meaning, level, related words and credited sentences', async () => {
   await start('resilient');
   expect(await screen.findByText(/Returning quickly to normal/)).toBeTruthy();
-  expect(await screen.findByText('flexible, strong')).toBeTruthy();
+  expect(await screen.findByRole('button', { name: 'flexible' })).toBeTruthy();
   expect(await screen.findByText('resilient people')).toBeTruthy();
   expect(screen.getByText('C1', { selector: 'b' })).toBeTruthy();
   expect((await screen.findAllByRole('link', { name: /CC/ }))[0]!.getAttribute('href')).toMatch(/tatoeba\.org\/en\/sentences\/show\/\d+/);
@@ -224,7 +224,7 @@ it('switches to Spanish: meanings in English, conjugated forms found, Spanish vo
   await user.click(screen.getAllByRole('button', { name: /^Listen/ })[1]!);
   expect(spoken[0]).toMatchObject({ lang: 'es-ES' });
   await user.selectOptions(screen.getByLabelText('Language'), 'English');
-  expect(screen.getByRole('tab').textContent).toBe('resilient');
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('resilient');
   cleanup();
   await user.click(render(<App />).getByRole('button', { name: 'resilient' }));
   await user.selectOptions(screen.getByLabelText('Language'), 'Spanish');
@@ -245,4 +245,64 @@ it('lets the learner choose between German fixes instead of guessing', async () 
   for (const list of document.querySelectorAll('.options')) await user.click(list.querySelector('button')!);
   await user.click(screen.getByRole('button', { name: 'Use this version' }));
   expect(screen.getByLabelText<HTMLTextAreaElement>('Your sentence').value).toContain('Das ist ein Fehler.');
+});
+
+it('brings back a draft that an example replaced, until the learner types again', async () => {
+  const user = await start('resilient');
+  const box = screen.getByLabelText<HTMLTextAreaElement>('Your sentence');
+  const [practise] = await screen.findAllByRole('button', { name: /^Practise with this/ });
+  await user.click(practise!);
+  expect(screen.queryByText('Your draft was replaced.')).toBeNull(); // nothing was lost
+  await user.clear(box);
+  await user.type(box, 'My own words.');
+  await user.click(practise!);
+  expect(box.value).not.toBe('My own words.');
+  await user.click(screen.getByRole('button', { name: 'Undo' }));
+  expect(box.value).toBe('My own words.');
+  await user.click(practise!);
+  await user.type(box, '!');
+  expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+});
+
+it('adds a word with Enter and searches with Enter on an empty field', async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  const field = screen.getByLabelText('Add a word or phrase');
+  const find = screen.getByRole('button', { name: 'Find examples' });
+  await user.type(field, 'resilient{Enter}');
+  expect(screen.queryByLabelText('Your sentence')).toBeNull();
+  await user.keyboard('{Enter}');
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('resilient');
+  expect(find.classList.contains('main')).toBe(false);
+  await user.type(field, 'ice{Enter}');
+  expect(find.classList.contains('main')).toBe(true);
+});
+
+it('restores cleared sets', async () => {
+  const user = await start('resilient');
+  await user.click(screen.getByRole('button', { name: 'Clear recent sets' }));
+  expect(localStorage.getItem('wordplay-history')).toBe('[]');
+  await user.click(screen.getByRole('button', { name: 'Undo' }));
+  expect(screen.getByRole('button', { name: 'resilient' })).toBeTruthy();
+  expect(localStorage.getItem('wordplay-history')).toContain('resilient');
+});
+
+it('explores a similar word in the same set and keeps unsearched words', async () => {
+  const user = await start('resilient');
+  expect(screen.queryByRole('tab')).toBeNull();
+  await user.type(screen.getByLabelText('Add a word or phrase'), 'ice{Enter}');
+  await user.click(await screen.findByRole('button', { name: 'flexible' }));
+  expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['resilient', 'flexible']);
+  expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'flexible' }));
+  expect(screen.getByRole('button', { name: 'Remove ice' })).toBeTruthy();
+  expect(JSON.parse(localStorage.getItem('wordplay-history')!)).toHaveLength(1);
+});
+
+it('changes the writing prompt with Context, remembers it, and jumps to the box', async () => {
+  const user = await start('resilient');
+  await user.selectOptions(screen.getByLabelText('Context'), 'Storytelling');
+  expect(screen.getByText(/that could begin a story/)).toBeTruthy();
+  expect(localStorage.getItem('wordplay-history')).toContain('Storytelling');
+  await user.click(screen.getByRole('button', { name: 'Write your own' }));
+  expect(document.activeElement).toBe(screen.getByLabelText('Your sentence'));
 });

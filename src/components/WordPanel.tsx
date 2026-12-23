@@ -14,10 +14,14 @@ interface Props {
   word: string;
   level: Level;
   speech: Speech;
+  /** Whether word tabs are shown above. */
+  tabbed: boolean;
   onUse: (sentence: string) => void;
+  onWrite: () => void;
+  onExplore: (word: string) => void;
 }
 
-export function WordPanel({ language, word, level, speech, onUse }: Props) {
+export function WordPanel({ language, word, level, speech, tabbed, onUse, onWrite, onExplore }: Props) {
   const [data, setData] = useState<WordData | null>(null);
   const idiom = language === 'en' ? findIdiom(word) : undefined;
   const dictionary = useLookup(`dictionary:${language}:${word}`, () => lookUp(word, language));
@@ -31,8 +35,17 @@ export function WordPanel({ language, word, level, speech, onUse }: Props) {
   }, [language]);
 
   return (
-    <div id="word-panel" role="tabpanel" aria-label={word}>
-      <WordCard language={language} word={word} idiom={idiom} data={data} dictionary={dictionary} speech={speech} />
+    <div id="word-panel" role={tabbed ? 'tabpanel' : 'region'} aria-label={word}>
+      <WordCard
+        language={language}
+        word={word}
+        idiom={idiom}
+        data={data}
+        dictionary={dictionary}
+        speech={speech}
+        onWrite={onWrite}
+        onExplore={onExplore}
+      />
       <ExampleList
         language={language}
         word={word}

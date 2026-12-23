@@ -18,6 +18,8 @@ interface Props {
   data: WordData | null;
   dictionary: Lookup<DictionaryEntry | null>;
   speech: Speech;
+  onWrite: () => void;
+  onExplore: (word: string) => void;
 }
 
 const FEW = 2;
@@ -39,7 +41,7 @@ function pickRecording(recordings: Recording[], lang: string | undefined): Recor
   return recordings.find((r) => r.region === region) ?? recordings[0];
 }
 
-export function WordCard({ language, word, idiom, data, dictionary, speech }: Props) {
+export function WordCard({ language, word, idiom, data, dictionary, speech, onWrite, onExplore }: Props) {
   const [all, setAll] = useState(false);
   const entry = dictionary.state === 'ready' ? dictionary.data : null;
   const isPhrase = /\s/.test(word);
@@ -65,8 +67,11 @@ export function WordCard({ language, word, idiom, data, dictionary, speech }: Pr
   return (
     <>
       <div className="head">
-        <h1 lang={language}>{headword}</h1>
+        <h1 lang={language} id="word-heading" tabIndex={-1}>{headword}</h1>
         <ListenButton speech={speech} id="word" text={word} label={word} recording={audio?.url} />
+        <button type="button" className="btn write" onClick={onWrite}>
+          Write your own
+        </button>
       </div>
       <p className="facts">
         {levelText.length
@@ -119,7 +124,13 @@ export function WordCard({ language, word, idiom, data, dictionary, speech }: Pr
           {related.similar.length > 0 && (
             <div>
               <dt>Similar</dt>
-              <dd lang={language}>{related.similar.join(', ')}</dd>
+              <dd lang={language} className="similar">
+                {related.similar.map((s) => (
+                  <button type="button" className="link" key={s} onClick={() => onExplore(s)}>
+                    {s}
+                  </button>
+                ))}
+              </dd>
             </div>
           )}
           {related.pairs.length > 0 && (

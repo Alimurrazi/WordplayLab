@@ -10,13 +10,18 @@ interface Props {
   language: Language;
   word: string;
   context: Context;
+  onContext: (context: Context) => void;
   text: string;
   onText: (text: string) => void;
+  /** Set after the app replaced the learner's text, so it can be brought back. */
+  replaced: string | null;
+  onReplace: (text: string, message: string) => void;
+  onUndo: () => void;
   speech: Speech;
   box: RefObject<HTMLTextAreaElement | null>;
 }
 
-export function Practice({ language, word, context, text, onText, speech, box }: Props) {
+export function Practice({ language, word, context, onContext, text, onText, replaced, onReplace, onUndo, speech, box }: Props) {
   const [result, setResult] = useState<GrammarResult | null>(null);
   const [status, setStatus] = useState<'idle' | 'checking' | 'empty'>('idle');
   const request = useRef<AbortController | null>(null);
@@ -55,6 +60,14 @@ export function Practice({ language, word, context, text, onText, speech, box }:
       <p id="challenge">
         Write a sentence{language !== 'en' && ` in ${LANGUAGES[language].name}`} with “{word}” {CONTEXTS[context]}.
       </p>
+      <label className="context">
+        Context
+        <select value={context} onChange={(e) => onContext(e.target.value as Context)}>
+          {Object.keys(CONTEXTS).map((c) => (
+            <option key={c}>{c}</option>
+          ))}
+        </select>
+      </label>
       <textarea
         ref={box}
         lang={language}
@@ -68,6 +81,16 @@ export function Practice({ language, word, context, text, onText, speech, box }:
           onText(e.target.value);
         }}
       />
+      <div role="status">
+        {replaced && (
+          <p className="undo">
+            {replaced}{' '}
+            <button type="button" className="link" onClick={onUndo}>
+              Undo
+            </button>
+          </p>
+        )}
+      </div>
       <div className="actions">
         <button type="button" className="btn main" disabled={status === 'checking'} onClick={check}>
           {status === 'checking' ? 'Checking…' : 'Check grammar'}
@@ -80,7 +103,7 @@ export function Practice({ language, word, context, text, onText, speech, box }:
       </p>
       <div aria-live="polite">
         {status === 'empty' && <p className="notice">Write a sentence first, then check it.</p>}
-        {result && <Feedback language={language} result={result} word={word} speech={speech} onUse={onText} />}
+        {result && <Feedback language={language} result={result} word={word} speech={speech} onUse={(t) => onReplace(t, 'Your sentence was corrected.')} />}
       </div>
     </section>
   );

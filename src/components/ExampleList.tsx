@@ -100,8 +100,8 @@ export function ExampleList({ language, word, level, idiom, data, dictionary, sp
               <button type="button" className="link" aria-label={`Copy: ${text}`} onClick={() => copy(text)}>
                 {copied?.text !== text ? 'Copy' : copied.ok ? 'Copied' : 'Couldn’t copy'}
               </button>
-              <button type="button" className="link" aria-label={`Use in your turn: ${text}`} onClick={() => onUse(text)}>
-                Use
+              <button type="button" className="link" aria-label={`Practise with this: ${text}`} onClick={() => onUse(text)}>
+                Practise with this
               </button>
             </span>
           </li>
