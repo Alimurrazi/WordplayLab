@@ -333,3 +333,35 @@ it('marks the changed words in the corrected sentence', async () => {
   await screen.findByRole('heading', { name: 'Corrected' });
   expect([...document.querySelectorAll('ins')].map((e) => e.textContent)).toEqual(['I agree']);
 });
+
+it('saves a word, reviews it, and brings a missed word back in the same review', async () => {
+  const user = await start('resilient');
+  await user.click(screen.getByRole('button', { name: 'Save resilient' })); // before anything has loaded
+  await screen.findAllByRole('button', { name: /^Copy/ });
+  await waitFor(() => expect(JSON.parse(localStorage.getItem('wordplay-saved')!)[0]).toMatchObject({ meaning: expect.any(String), example: { answer: 'resilient' } }));
+  cleanup();
+  render(<App />);
+  await user.click(screen.getByRole('button', { name: 'Start review' }));
+  expect(document.body.textContent).not.toMatch(/resilient/i); // the answer is nowhere on screen
+  await user.type(screen.getByLabelText(/^Your answer/), 'wrong{Enter}');
+  expect(screen.getByText(/Not this time/)).toBeTruthy();
+  await user.keyboard('{Enter}');
+  await user.type(screen.getByLabelText(/^Your answer/), 'Resilient{Enter}');
+  expect(screen.getByText('Right.')).toBeTruthy();
+  await user.keyboard('{Enter}');
+  expect(screen.getByText(/remembered 0 of 1 the first time/)).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Back to words' }));
+  expect(screen.getByText('Nothing to review today.')).toBeTruthy();
+  expect(JSON.parse(localStorage.getItem('wordplay-saved')!)[0]).toMatchObject({ streak: 1 });
+});
+
+it('keeps progress when a word is unsaved and saved again', async () => {
+  localStorage.setItem('wordplay-saved', JSON.stringify([{ language: 'en', word: 'resilient', saved: 1, streak: 4, due: 9e15 }]));
+  const user = await start('resilient');
+  const save = screen.getByRole('button', { name: 'Save resilient' });
+  expect(save.getAttribute('aria-pressed')).toBe('true');
+  await user.click(save);
+  expect(localStorage.getItem('wordplay-saved')).toBe('[]');
+  await user.click(save);
+  expect(JSON.parse(localStorage.getItem('wordplay-saved')!)[0].streak).toBe(4);
+});

@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { findRecording } from '../api/commons';
-import type { DictionaryEntry, Recording, Sense } from '../api/dictionary';
+import type { DictionaryEntry, Recording } from '../api/dictionary';
 import type { Idiom } from '../lib/idioms';
 import type { Language } from '../lib/languages';
-import { levelsOf, rank, type LevelEntry, type Pos } from '../lib/levels';
+import { levelsOf } from '../lib/levels';
 import { findRelated } from '../lib/related';
+import { sortSenses } from '../lib/senses';
 import type { Speech } from '../lib/speech';
 import { useLookup, type Lookup } from '../lib/useLookup';
 import type { WordData } from '../lib/wordData';
@@ -19,6 +20,8 @@ interface Props {
   data: WordData | null;
   dictionary: Lookup<DictionaryEntry | null>;
   speech: Speech;
+  saved: boolean;
+  onSave: () => void;
   onWrite: () => void;
   onExplore: (word: string) => void;
 }
@@ -26,23 +29,12 @@ interface Props {
 const FEW = 2;
 const MANY = 12;
 
-/** Commonest part of speech first, judged by its level: "run" is a verb before it is a noun. */
-function sortSenses(entry: DictionaryEntry | null, levels: LevelEntry | null): Sense[] {
-  if (!entry) return [];
-  const listed = Object.keys(entry.synonyms);
-  const order = (s: Sense) => {
-    const level = levels?.[s.pos as Pos];
-    return (level ? rank(level) : 9) * 100 + listed.indexOf(s.pos);
-  };
-  return [...entry.senses].sort((a, b) => order(a) - order(b));
-}
-
 function pickRecording(recordings: Recording[], lang: string | undefined): Recording | undefined {
   const region = /[-_]GB/i.test(lang ?? '') ? 'uk' : (lang?.split(/[-_]/)[1]?.toLowerCase() ?? 'us');
   return recordings.find((r) => r.region === region) ?? recordings[0];
 }
 
-export function WordCard({ language, word, idiom, data, dictionary, speech, onWrite, onExplore }: Props) {
+export function WordCard({ language, word, idiom, data, dictionary, speech, saved, onSave, onWrite, onExplore }: Props) {
   const [all, setAll] = useState(false);
   const entry = dictionary.state === 'ready' ? dictionary.data : null;
   const isPhrase = /\s/.test(word);
@@ -71,6 +63,12 @@ export function WordCard({ language, word, idiom, data, dictionary, speech, onWr
         <h1 lang={language} id="word-heading" tabIndex={-1}>{headword}</h1>
         <ListenButton speech={speech} id="word" text={word} label={word} recording={audio?.url} />
         <ReadAloudOptions language={language} speech={speech} recorded={audio !== null} />
+        <button type="button" className="btn save" aria-pressed={saved} aria-label={`Save ${word}`} onClick={onSave}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" />
+          </svg>
+          {saved ? 'Saved' : 'Save'}
+        </button>
         <button type="button" className="btn write" onClick={onWrite}>
           Write your own
         </button>

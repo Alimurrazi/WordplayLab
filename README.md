@@ -9,6 +9,8 @@ interface is in English.
 - **Read real sentences** with your word highlighted, sorted to suit your level.
 - **Listen** to words, sentences and your own writing, at normal or slow speed.
 - **Write and check** your own sentence. Mistakes are marked, with the reason.
+- **Save words and review them** with fill-in-the-blank questions. Words you
+  remember come back after 1, 3, 7, 14, 30 and then 60 days.
 - **Pick up where you left off:** recent sets are kept in your browser, for each
   language.
 
@@ -53,7 +55,7 @@ Open the address it prints.
 - Your own sentence goes to LanguageTool only when you press **Check grammar**.
 - Voices marked **Online** send the text to the browser's maker. On-device voices
   do not, and are used first when there is one.
-- Recent sets, settings and lookups (kept for a week) are stored in your browser.
+- Saved words, recent sets, settings and lookups (kept for a week) are stored in your browser. Clearing its site data deletes them.
 
 ## Known limits
 

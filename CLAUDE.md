@@ -57,9 +57,15 @@ dictionary, because its list of word forms decides which sentences match.
 - **German lookups try both spellings:** "haus" is a rare verb form, "Haus" the noun.
 - **`json.namedExports: false`** in `vite.config.ts` halves the size of the word lists.
 
+## Saved words and review
+
+`src/lib/saved.ts` holds the rules, `Review.tsx` the screen. A saved word keeps its own
+meaning and example, so review works offline. A missed word stays due and is asked again
+in the same review. Anything that replaces or removes the learner's work needs an undo.
+
 ## Stored in the browser
 
-`wordplay-history`, `wordplay-language`, `wordplay-speech`, `wordplay-cache:*`.
+`wordplay-saved`, `wordplay-history`, `wordplay-language`, `wordplay-speech`, `wordplay-cache:*`.
 Existing users have data there: history entries without a language are English. If
 the shape of a cached value changes, change its cache key too.
 
@@ -78,5 +84,6 @@ the shape of a cached value changes, change its cache key too.
 - Styles are in `src/styles.css`, using the variables at the top. Light and dark both
   need checking.
 - Text is at least 14px with contrast of 4.5 or more; touch targets are 44px.
-- Lime highlighting is only for the learner's word.
+- Lime highlighting is only for the learner's word. Amber is only for saved words and
+  review progress.
 - UI text is short, plain English. Put `lang` on any text in the learned language.

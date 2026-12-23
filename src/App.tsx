@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Credits } from './components/Credits';
+import { Review } from './components/Review';
 import { Practice } from './components/Practice';
 import { Sidebar } from './components/Sidebar';
 import { WordInput } from './components/WordInput';
@@ -8,6 +9,7 @@ import { WordTabs } from './components/WordTabs';
 import { readHistory, remember, writeHistory, type SavedSet } from './lib/history';
 import { findHiddenIdiom } from './lib/idioms';
 import { LANGUAGES, readLanguage, saveLanguage, type Language } from './lib/languages';
+import { grade, isDue, isSame, newSaved, readSaved, writeSaved, type SavedWord } from './lib/saved';
 import { useSpeech } from './lib/speech';
 import { addWords, type WordSet } from './lib/words';
 
@@ -39,14 +41,32 @@ export function App() {
   const box = useRef<HTMLTextAreaElement>(null);
   const [cleared, setCleared] = useState<{ language: Language; sets: SavedSet[] } | null>(null);
   const focusWord = useRef(false);
+  const [saved, setSaved] = useState(readSaved);
+  const [review, setReview] = useState<SavedWord[] | null>(null);
+  /** Words unsaved by mistake get their progress back when saved again. */
+  const unsaved = useRef<SavedWord[]>([]);
   const speech = useSpeech(language);
 
   const { draft, open, word, mine, replaced, folded } = desks[language] ?? emptyDesk(language);
   const change = (patch: Partial<Desk>) =>
     setDesks((all) => ({ ...all, [language]: { ...(all[language] ?? emptyDesk(language)), ...patch } }));
 
+  const changeSaved = (update: (words: SavedWord[]) => SavedWord[]) =>
+    setSaved((words) => {
+      const next = update(words);
+      writeSaved(next);
+      return next;
+    });
+  const mySaved = saved.filter((s) => s.language === language);
+  const due = mySaved.filter((s) => isDue(s));
+  const startReview = () => {
+    speech.stop();
+    setReview(due.slice(0, 20));
+  };
+
   const show = (set: SavedSet, selected = set.words[0]!) => {
     speech.stop();
+    setReview(null);
     change({
       open: set,
       word: selected,
@@ -104,6 +124,10 @@ export function App() {
   return (
     <div className="app">
       <Sidebar
+        saved={mySaved}
+        onOpenSaved={(w) => find({ ...draft, words: [w] })}
+        onReview={startReview}
+        reviewing={review !== null}
         history={history.filter((h) => h.language === language)}
         openId={open?.id ?? null}
         onOpen={show}
@@ -121,6 +145,19 @@ export function App() {
         }
       />
       <main>
+        {review ? (
+          <Review
+            language={language}
+            words={review}
+            speech={speech}
+            onGrade={(item, right) => changeSaved((all) => all.map((s) => (isSame(s, item) ? grade(s, right) : s)))}
+            onClose={() => {
+              speech.stop();
+              setReview(null);
+            }}
+          />
+        ) : (
+        <>
         <WordInput
           draft={draft}
           searched={open}
@@ -167,6 +204,21 @@ export function App() {
               speech={speech}
               tabbed={open.words.length > 1}
               onUse={(sentence) => replace(sentence, 'Your draft was replaced.')}
+              saved={saved.find((s) => isSame(s, { language, word }))}
+              onSave={(details) => {
+                const key = { language, word };
+                const existing = saved.find((s) => isSame(s, key));
+                if (existing) {
+                  unsaved.current = [existing, ...unsaved.current.filter((s) => !isSame(s, key))];
+                  changeSaved((all) => all.filter((s) => !isSame(s, key)));
+                } else {
+                  const item = unsaved.current.find((s) => isSame(s, key)) ?? newSaved(language, word, details);
+                  changeSaved((all) => [item, ...all.filter((s) => !isSame(s, key))]);
+                }
+              }}
+              onComplete={(details) =>
+                changeSaved((all) => all.map((s) => (isSame(s, { language, word }) ? { ...s, ...details } : s)))
+              }
               onWrite={write}
               onExplore={explore}
             />
@@ -197,6 +249,16 @@ export function App() {
         ) : (
           <section className="blank">
             <h1>See how a word is really used.</h1>
+            {due.length > 0 && (
+              <div className="ready">
+                <span>
+                  {due.length === 1 ? '1 saved word is' : `${due.length} saved words are`} ready to review.
+                </span>
+                <button type="button" className="btn due" onClick={startReview}>
+                  Start review
+                </button>
+              </div>
+            )}
             <p>
               Add a {language !== 'en' && `${LANGUAGES[language].name} `}word or phrase above. You’ll get its meaning
               {language === 'en' ? ', its level' : ' in English'} and real sentences to listen to, then a place to write
@@ -215,6 +277,8 @@ export function App() {
               ))}
             </ul>
           </section>
+        )}
+        </>
         )}
       </main>
     </div>

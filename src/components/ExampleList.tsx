@@ -1,9 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { DictionaryEntry } from '../api/dictionary';
 import { findExamples } from '../api/tatoeba';
 import type { Idiom } from '../lib/idioms';
 import { LANGUAGES, type Language } from '../lib/languages';
+import { highlight } from '../lib/forms';
 import { rankSentences } from '../lib/rankSentences';
+import type { ReviewExample } from '../lib/saved';
 import type { Speech } from '../lib/speech';
 import { useLookup, type Lookup } from '../lib/useLookup';
 import type { WordData } from '../lib/wordData';
@@ -23,6 +25,8 @@ interface Props {
   dictionary: Lookup<DictionaryEntry | null>;
   speech: Speech;
   onUse: (sentence: string) => void;
+  /** Reports a sentence that works as a fill-in-the-blank question. */
+  onExample: (example: ReviewExample) => void;
 }
 
 interface Row {
@@ -31,7 +35,7 @@ interface Row {
   source?: { href: string; name: string };
 }
 
-export function ExampleList({ language, word, level, idiom, data, dictionary, speech, onUse }: Props) {
+export function ExampleList({ language, word, level, idiom, data, dictionary, speech, onUse, onExample }: Props) {
   const search = idiom?.core ?? word;
   // Outside English, the dictionary's list of forms decides which sentences really use the word.
   const waiting = language !== 'en' && dictionary.state === 'loading';
@@ -59,6 +63,13 @@ export function ExampleList({ language, word, level, idiom, data, dictionary, sp
     : idiom && (ranked || lookup.state === 'failed')
       ? [{ text: idiom.example }]
       : [];
+
+  const best = rows.find((r) => r.text.split(/\s+/).length >= search.split(/\s+/).length + 3) ?? rows[0];
+  useEffect(() => {
+    const answer = best && highlight(best.text, search, language, forms).find((p) => p.hit)?.text;
+    if (best && answer) onExample({ text: best.text, answer, source: best.source });
+    // `rows` is rebuilt on every render; the sentence itself says when it changes.
+  }, [best?.text]);
 
   return (
     <>
